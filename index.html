@@ -1,0 +1,603 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ryhm CZ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+/* Layout: one-screen app. Menu with chunky option chips, a scrolling grid of bars where a ball hops over beats. */
+:root{
+  --violet-1:#6a4de0; --violet-2:#33218c; --deep:#1f1259;
+  --glass:rgba(255,255,255,.12); --line:rgba(255,255,255,.18);
+  --text:#ffffff; --muted:#d3c9ff; --ink:#2a1850; --ball:#ff9a2e;
+  --c0:#ee9448; --c0d:#bd6a26; --c1:#5ea3e6; --c1d:#3b79b8; --c2:#f4c64a; --c2d:#c09520;
+  --c3:#6cc788; --c3d:#43955f; --c4:#ee7fb0; --c4d:#bb5683;
+  --font:"Baloo 2","Nunito","Segoe UI Rounded",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font-family:var(--font); color:var(--text);
+  background:var(--violet-2) linear-gradient(180deg,var(--violet-1),var(--violet-2) 70%);
+  padding-block:12px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent;
+}
+#app{height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;min-height:0}
+section{display:none;min-height:0;flex:1;flex-direction:column;gap:14px}
+section.on{display:flex}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+.logo{align-self:center;display:flex;align-items:center;gap:10px;background:#f6efe0;color:var(--ink);
+  font-weight:800;font-size:28px;line-height:1;padding:8px 18px 10px;border-radius:14px;letter-spacing:.5px}
+.logo b{background:var(--deep);color:#f6efe0;padding:2px 10px 4px;border-radius:9px;font-weight:800}
+.logo i{width:14px;height:14px;border-radius:50%;background:var(--ball);display:block}
+.tabs{display:flex;gap:8px;justify-content:center}
+.tabs button{background:var(--glass);border:0;border-radius:999px;padding:6px 18px;font-weight:700;color:var(--muted)}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.streak{align-self:center;color:var(--muted);font-weight:500;font-size:15px;min-height:1.3em}
+
+.scroll{overflow-y:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:16px;padding-bottom:8px}
+.group h3{margin:0 0 6px;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{flex:1 1 auto;background:var(--glass);border:2px solid transparent;border-radius:14px;padding:6px 14px;font-weight:700;font-size:17px;text-align:left}
+.seg button small{display:block;font-weight:500;font-size:13px;color:var(--muted);line-height:1.15}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.seg button[aria-pressed=true] small{color:#5a4a8a}
+.seg.modes{display:grid;grid-template-columns:1fr 1fr}
+.row-tempo{display:flex;align-items:center;gap:12px}
+.row-tempo input[type=range]{flex:1;accent-color:var(--ball)}
+.row-tempo output{min-width:5.5em;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+label.check{display:flex;gap:10px;align-items:center;font-weight:500}
+label.check input{width:20px;height:20px;accent-color:var(--ball)}
+.cta{background:var(--ball);border:0;border-radius:16px;padding:10px 20px 12px;font-weight:800;font-size:24px;color:var(--ink);box-shadow:0 5px 0 #c26c10}
+.cta:active{transform:translateY(3px);box-shadow:0 2px 0 #c26c10}
+.ghost{background:var(--glass);border:0;border-radius:14px;padding:8px 16px;font-weight:700}
+
+/* game */
+.bar{display:flex;align-items:center;gap:12px}
+.bar .prog{flex:1;height:8px;border-radius:99px;background:var(--glass);overflow:hidden}
+.bar .prog i{display:block;height:100%;width:0;background:#fff;border-radius:99px}
+.bar .tag{font-weight:700;color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+#stage{position:relative;flex:1;min-height:0;display:flex}
+#scroller{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative}
+#scroller::-webkit-scrollbar{display:none}
+#grid{position:relative;padding:58px 0 55%;display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:16px repeat(4,1fr) 16px;gap:8px;align-items:center;transition:opacity .4s}
+.row.past{opacity:.35}
+.row .n{font-style:normal;font-size:12px;color:var(--muted);text-align:center;opacity:.7}
+.cell{height:clamp(44px,8vh,56px);border-radius:12px;display:grid;place-items:center;font-weight:800;
+  font-size:clamp(15px,4.6vw,24px);color:var(--ink);min-width:0;transition:transform .12s,background .12s}
+.cell span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.slot{background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.14)}
+.slot.on{background:rgba(255,255,255,.4)}
+.word.c0{background:var(--c0);box-shadow:0 5px 0 var(--c0d)}
+.word.c1{background:var(--c1);box-shadow:0 5px 0 var(--c1d)}
+.word.c2{background:var(--c2);box-shadow:0 5px 0 var(--c2d)}
+.word.c3{background:var(--c3);box-shadow:0 5px 0 var(--c3d)}
+.word.c4{background:var(--c4);box-shadow:0 5px 0 var(--c4d)}
+.word.on{transform:scale(1.07)}
+.word.hid{background:transparent;box-shadow:none;border:2px dashed rgba(255,255,255,.3);color:transparent}
+.word.hid.rev{color:var(--muted);border-style:solid;border-color:rgba(255,255,255,.2)}
+.word.hid.on{border-color:#fff}
+#ball{position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;z-index:3;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#ffd9a0,var(--ball));box-shadow:0 0 14px rgba(255,154,46,.75);will-change:transform}
+#count{position:absolute;inset:0;display:none;place-items:center;pointer-events:none;z-index:4}
+#count.on{display:grid}
+#count b{font-size:min(38vw,170px);font-weight:800;line-height:1;text-shadow:0 6px 0 rgba(0,0,0,.25);animation:pop .5s ease-out}
+#count small{display:block;text-align:center;font-size:18px;color:var(--muted);font-weight:700}
+@keyframes pop{from{transform:scale(1.5);opacity:.2}to{transform:scale(1);opacity:1}}
+.hint{text-align:center;color:var(--muted);font-size:14px}
+
+/* end + dict */
+.card{background:var(--glass);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.card h2{margin:0;font-size:32px;line-height:1.1}
+.card p{margin:0;color:var(--muted)}
+.stats{display:flex;gap:22px;justify-content:center;font-variant-numeric:tabular-nums}
+.stats div b{display:block;font-size:34px;line-height:1}
+.stats div span{font-size:13px;color:var(--muted)}
+.dictrow{display:flex;gap:8px}
+.dictrow input{flex:1;min-width:0;background:var(--glass);border:2px solid var(--line);border-radius:14px;padding:8px 14px;font:inherit;font-size:20px;font-weight:700;color:var(--text)}
+.dictrow input::placeholder{color:var(--muted);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:11px;padding:3px 12px 5px;font-weight:800;font-size:20px;color:var(--ink)}
+.chip.c0{background:var(--c0)}.chip.c1{background:var(--c1)}.chip.c2{background:var(--c2)}.chip.c3{background:var(--c3)}.chip.c4{background:var(--c4)}
+.chip small{font-size:.6em;opacity:.6;margin-left:4px;font-weight:700}
+.chip.soft{background:var(--glass);color:var(--text);font-weight:700}
+.pcard{background:var(--glass);border:2px solid var(--line);border-radius:22px;padding:22px 20px 26px;min-height:200px;display:flex;flex-direction:column;justify-content:center;gap:12px;text-align:center}
+.plabel{align-self:center;background:var(--ball);color:var(--ink);font-weight:800;font-size:13px;letter-spacing:.12em;text-transform:uppercase;border-radius:999px;padding:2px 12px 3px}
+.ptext{font-weight:800;font-size:clamp(28px,8.4vw,50px);line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
+.pdots{display:flex;align-items:center;justify-content:center;gap:10px}
+.pdots i{width:16px;height:16px;border-radius:50%;background:var(--glass);border:2px solid var(--line);transition:transform .08s,background .08s}
+.pdots i.on{background:var(--ball);border-color:var(--ball);transform:scale(1.35)}
+.pdots span{margin-left:10px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;min-width:6.5em}
+.prow{display:flex;gap:10px}.prow .cta{flex:1}
+@media (prefers-reduced-motion:reduce){#count b{animation:none}.row,.cell{transition:none}}
+</style>
+
+<div id="app">
+  <!-- MENU -->
+  <section id="menu" class="on">
+    <div class="logo"><i></i>Ryhm<b>CZ</b></div>
+    <nav class="tabs"><button data-go="menu" aria-pressed="true">Hrát</button><button data-go="prompt" aria-pressed="false">Téma</button><button data-go="dict" aria-pressed="false">Rýmovník</button></nav>
+    <div class="streak" id="streak"></div>
+    <div class="scroll">
+      <div class="group"><h3>Beat</h3>
+        <div class="seg" data-key="beat">
+          <button data-val="boom" aria-pressed="true">Boom bap<small>klasika, 90</small></button>
+          <button data-val="trap" aria-pressed="false">Trap<small>šlapavý, 100</small></button>
+          <button data-val="lofi" aria-pressed="false">Lo-fi<small>pomalý, 78</small></button>
+        </div></div>
+      <div class="group"><h3>Počet taktů</h3>
+        <div class="seg" data-key="bars">
+          <button data-val="8" aria-pressed="false">8</button>
+          <button data-val="16" aria-pressed="true">16</button>
+          <button data-val="32" aria-pressed="false">32</button>
+          <button data-val="0" aria-pressed="false">Nekonečno</button>
+        </div></div>
+      <div class="group"><h3>Schéma rýmů</h3>
+        <div class="seg" data-key="scheme">
+          <button data-val="aabb" aria-pressed="true">Po dvou<small>AABB: dva takty se rýmují, pak nový rým</small></button>
+          <button data-val="abab" aria-pressed="false">Křížem<small>ABAB: střídají se dva rýmy</small></button>
+          <button data-val="aaaa" aria-pressed="false">Po čtyřech<small>AAAA: čtyři takty jeden rým</small></button>
+        </div></div>
+      <div class="group"><h3>Obtížnost</h3>
+        <div class="seg modes" data-key="mode">
+          <button data-val="all" aria-pressed="true">Začátečník<small>všechna slova, AABB</small></button>
+          <button data-val="first" aria-pressed="false">Střední<small>jen první slovo, rým dodáš ty</small></button>
+          <button data-val="last" aria-pressed="false">Pokročilý<small>jen poslední slovo, vymysli nájezd</small></button>
+          <button data-val="expert" aria-pressed="false">Expert<small>jen poslední, celé 4 takty AAAA</small></button>
+        </div></div>
+      <div class="group"><h3>Tempo</h3>
+        <div class="row-tempo"><input id="bpm" type="range" min="60" max="140" value="90" aria-label="Tempo"><output id="bpmo">90 BPM</output></div></div>
+      <label class="check"><input id="one" type="checkbox" checked>Rapovat jen na poslední slovo (jedno slovo v taktu)</label>
+      <label class="check"><input id="syl" type="checkbox" checked>Rýmy mají stejný počet slabik</label>
+      <label class="check"><input id="hint" type="checkbox" checked>Po taktu odhalit slova, která jsi měl říct</label>
+    </div>
+    <button class="cta" id="start">Hrát</button>
+  </section>
+
+  <!-- GAME -->
+  <section id="game">
+    <div class="bar"><button class="ghost" id="stop">Stop</button><div class="prog"><i id="prog"></i></div><span class="tag" id="tag"></span></div>
+    <div id="stage"><div id="scroller"><div id="grid"><div id="ball"></div></div></div>
+      <div id="count"><div><b id="countn">1</b><small>připrav se</small></div></div></div>
+    <div class="hint" id="rule"></div>
+  </section>
+
+  <!-- END -->
+  <section id="end">
+    <div class="logo"><i></i>Ryhm<b>CZ</b></div>
+    <div class="card">
+      <h2 id="endt">Hotovo!</h2>
+      <div class="stats"><div><b id="endbars">0</b><span>taktů</span></div><div><b id="endbpm">0</b><span>BPM</span></div><div><b id="endstreak">0</b><span id="endsl">dní v řadě</span></div></div>
+      <p id="endmsg"></p>
+    </div>
+    <button class="cta" id="again">Znovu</button>
+    <button class="ghost" id="tomenu">Zpět do nabídky</button>
+  </section>
+
+  <!-- PODHRA: TÉMA -->
+  <section id="prompt">
+    <div class="logo"><i></i>Ryhm<b>CZ</b></div>
+    <nav class="tabs"><button data-go="menu" aria-pressed="false">Hrát</button><button data-go="prompt" aria-pressed="true">Téma</button><button data-go="dict" aria-pressed="false">Rýmovník</button></nav>
+    <div class="scroll">
+      <div class="pcard" id="pcard" aria-live="polite">
+        <span class="plabel" id="plabel">Otázka</span>
+        <div class="ptext" id="ptext"></div>
+      </div>
+      <div class="pdots" id="pdots"><i></i><i></i><i></i><i></i><span id="ptag">takt 0</span></div>
+      <div class="group"><h3>Co dostaneš</h3>
+        <div class="seg" data-key="pkind">
+          <button data-val="all" aria-pressed="true">Vše</button>
+          <button data-val="q" aria-pressed="false">Otázky</button>
+          <button data-val="s" aria-pressed="false">Začátky vět</button>
+          <button data-val="t" aria-pressed="false">Témata</button>
+        </div></div>
+      <div class="group"><h3>Nové zadání</h3>
+        <div class="seg" data-key="pauto">
+          <button data-val="0" aria-pressed="false">Ručně</button>
+          <button data-val="4" aria-pressed="false">po 4 taktech</button>
+          <button data-val="8" aria-pressed="true">po 8 taktech</button>
+          <button data-val="16" aria-pressed="false">po 16</button>
+        </div></div>
+      <div class="group"><h3>Beat</h3>
+        <div class="seg" data-key="beat">
+          <button data-val="boom" aria-pressed="true">Boom bap</button>
+          <button data-val="trap" aria-pressed="false">Trap</button>
+          <button data-val="lofi" aria-pressed="false">Lo-fi</button>
+        </div>
+        <div class="row-tempo" style="margin-top:8px"><input id="bpm2" type="range" min="60" max="140" value="90" aria-label="Tempo"><output id="bpmo2">90 BPM</output></div></div>
+    </div>
+    <div class="prow"><button class="cta" id="pgo">Pustit beat</button><button class="ghost" id="pnext">Další zadání</button></div>
+  </section>
+
+  <!-- DICT -->
+  <section id="dict">
+    <div class="logo"><i></i>Ryhm<b>CZ</b></div>
+    <nav class="tabs"><button data-go="menu" aria-pressed="false">Hrát</button><button data-go="prompt" aria-pressed="false">Téma</button><button data-go="dict" aria-pressed="true">Rýmovník</button></nav>
+    <div class="dictrow"><input id="q" type="text" placeholder="Napiš slovo…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Slovo"><button class="ghost" id="rnd">Náhodné</button></div>
+    <div class="scroll" id="res"></div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+
+/* ---- slovník rýmů: každá skupina je jedna rýmová koncovka ---- */
+var RAW=[
+ ["zahrada:d","náhrada","nálada:l","ohrada:d","záhada","balada:h","rada"],
+ ["paráda","armáda:b","brigáda:b","limonáda","fasáda:m","kolonáda:m","marmeláda:d","čokoláda:d","serenáda:l","barikáda:b","granáda:b","pomáda"],
+ ["silnice:m","ložnice:d","vesnice:m","nemocnice:m","tržnice:m","pokladnice","pracovnice","klenotnice","zbrojnice:b","střelnice:b","knihovnice:h","dělnice:m","lékárnice"],
+ ["ulice:m","čepice","dlaždice:m","pravice:b","levice:b","ředkvice","hranice:w","stolice","hlavice"],
+ ["nadšení:l","spojení","snění:n","dění","vzrušení:l","učení","pochopení","mění","cení","bydlení:d","chtění:l","uvěznění:b","spasení","zlepšení","plení","umění:h","mlčení:n","trápení:l","tušení","bdění:n","zjevení"],
+ ["spaní:n","přání:l","hraní:h","čekání","zpívání:h","volání","vzdání:b","poznání","vstávání:c","šeptání:l","ztroskotání:w","plavání:p","vyznání:l","doufání:l","hledání:w","dýchání:p","stoupání:w","padání:c"],
+ ["hrají:h","mají","dají","znají","tají","zrají","kraji:w","ráji","zpívají:h","padají","čekají","stávají","dávají","říkají","volají"],
+ ["hlava","postava","oprava","výprava:w","zástava","obava","příprava","úprava","otrava","zábava:h"],
+ ["čas:c","nás","vás","hlas:h","klas:p","zas"],
+ ["vím","spím:n","rým:h","dým","mým","tím","kým","jím","tichým:n","rychlým","zlatým","svým","silným:b","novým","pravým:b","těžkým","chladným:n","vlastním"],
+ ["rodina:d","hodina:c","vina","malina:p","planina:p","lavina:p","dvacetina","křivina","peřina:d","krajina:p","zvěřina:p","novina:m","dědina:d","hostina:m","družina:d"],
+ ["moje","tvoje","stroje:b","boje:b","pokoje:d","dvoje","zbroje:b","příboje:p","nápoje:d"],
+ ["dal","znal","spal:n","stal","bral","žal:l","val:p","psal:h","zval","vzal","pral","padal","hledal","čekal","volal:l"],
+ ["moment:c","student:m","talent:h","prezident","argument","element:p","instrument:h","sentiment:l","segment","event:m","regiment:b","agent:b","incident:b","cement:m","monument:m","experiment:h","dokument","parlament:m","klient:m","temperament:b","ornament:h","fundament:d","komplement"],
+ ["den:c","sen:n","ten","jen","ven","kmen:p","žen:m","cen:m","kámen:p","plamen:b","pramen:p","amen"],
+ ["radost:l","hrdost:b","zlost:b","kost","most:m","host:m","dost","mladost:c","pevnost:b","slabost:b","krutost:b","blízkost:l","sladkost:l","hořkost:l","milost:l","jemnost:l","hloupost","drzost:b","skromnost","volnost:w","vášnivost:l","žárlivost:l"],
+ ["hrát:h","spát:n","stát","brát","plát","mockrát","mnohokrát","dvakrát","vlát:p","mlát:b","znát","psát:h"],
+ ["chtěl","měl","uměl","viděl","seděl","těl","děl","letěl:w","pěl:h"],
+ ["moc","noc:c","pomoc","přemoc:b","nemoc","bezmoc","půlnoc:c","velmoc:b"],
+ ["zelený:p","červený","unavený","ztracený:w","ohromený","vážený","šílený:l","zraněný:b","zamčený","unesený","zmatený:l","uzavřený:d","vyděšený:l","zaskočený","probuzený:c"],
+ ["jdou","mou","tvou","vodou:p","rukou","hlavou","láskou:l","cestou:w","tmou:n","slzou:l","krásou:l","silou:b","pěnou:p","nohou:w","stopou:w","ranou:b","dušou:l"],
+ ["mám","dám","znám","sám","chrám:m","vám","nám","vzdám:b"],
+ ["tak","jak","pak","mrak:p","znak","vrak:p","ptak:p","mak:p","vlak:m"],
+ ["král:b","stál","hrál:h","dál","originál","ideál","signál:h","skandál:m","kanál:m","regál:d","chorál:h","finál:b","rivál:b","terminál:w"],
+ ["byl","pil","bil","styl:h","žil","mil:l","zabil:b","ztratil:w","tančil:h","vrátil:w"],
+ ["cestování:w","nakupování:m","plánování","rýmování:h","snování:n","překvapování","milování:l","tancování:h","plavování:p","bojování:b"],
+ ["poker:b","laser:b","boxer:b","hacker","mixer:h","dealer:b","tanker"],
+ ["cesta:w","pesta","gesta:h","fiesta:m","siesta:c","nevěsta:l","zvěsta"],
+ ["figura:h","kultura:m","struktura","partitura:h","bravura:b","procedura","temperatura:c","literatura:h","architektura:m"],
+ ["samota:l","sirota:d","teplota:c","čistota","dobrota:l","slepota","nahota","pustota:n"],
+ ["hák:b","mák:p","pták:p","polák:m","slovák:m","dobrák:l","chlapák:m","hlupák:b","mazák","pitomák"],
+ ["slovami:h","nocami:n","vlnami:p","rukami","hvězdami:n","hlavami","cestami:w","ženami:l","námi","vámi"],
+ ["slovník:h","básník:h","pomník:m","hudebník:h","chodník:m","obchodník:m","výtvarník:h","tajemník","dělník:m","zahradník:d"],
+ ["konec:c","chlapec:m","zpěvec:h","tanec:h","hrdinec:b","lovec:b","kupec:m","jedinec","vrabec:p","pěvec:h","střelec:b"],
+ ["temná:n","jasná:c","divná","hlučná:m","krásná:l","silná:b","slavná:b","volná:w","smutná:l","plná","zrádná:b","trapná","věčná:c","mocná:b","bezmocná"],
+ ["hora:p","zora:c","pora:c","flora:p","opora:b","komora:d","aurora:c"],
+ ["politika:b","logika","fyzika","technika:h","muzika:h","kritika:h","klinika","mimika","dynamika:h","mechanika"],
+ ["operace:b","inspirace:h","generace:m","situace","motivace","organizace","informace","komunikace:h","prezentace"],
+ ["život:c","pilot:w","robot:h","idiot","komplot:b","plot:d","pot:b","hrot:b","zlot:m"],
+ ["hrad:m","sad:p","had:p","chlad:n","úpad:b","západ:c","výpad:b","nápad:h","příklad:h","poklad:w"],
+ ["motor:h","doktor:m","autor:h","traktor","sbor:h","spor:b","obor:p","dozor:b","vzor:h"],
+ ["snem:n","dnem:c","rapem:h","domem:d","časem:c","hlasem:h","světem:w","městem:m","životem:c"],
+ ["rodiny:d","hodiny:c","viny","maliny:p","planiny:p","laviny:p","peřiny:d","krajiny:p","dědiny:d","hostiny:m"]
+];
+var TOPIC={};
+var GROUPS=RAW.map(function(g){var seen={};return g.reduce(function(a,x){var p=x.split(":");if(!seen[p[0]]){seen[p[0]]=1;if(p[1])TOPIC[p[0]]=p[1];a.push(p[0])}return a},[])});
+function syl(w){
+  var V="aáeéěiíoóuúůyý",c=w.toLowerCase().split(""),n=0;
+  for(var i=0;i<c.length;i++){
+    var ch=c[i],v=V.indexOf(ch)>=0;
+    if(v){if(ch==="u"&&i>0&&"oae".indexOf(c[i-1])>=0)continue;n++}
+    else if((ch==="r"||ch==="l")&&(i===0||(V.indexOf(c[i-1])<0&&"sz".indexOf(c[i-1])<0))&&(i===c.length-1||V.indexOf(c[i+1])<0))n++;
+  }
+  return n||1;
+}
+var SYL={};GROUPS.forEach(function(g){g.forEach(function(w){SYL[w]=syl(w)})});
+var ALL=[];GROUPS.forEach(function(g,gi){g.forEach(function(w){ALL.push({w:w,g:gi,s:strip(w)})})});
+
+/* ---- nastavení ---- */
+var MODES={all:{show:[1,3],block:2,rule:"Všechna slova jsou vidět. Trefuj rým na doby 2 a 4."},
+  first:{show:[1],block:2,rule:"Vidíš první slovo. Rým na dobu 4 dodáš ty."},
+  last:{show:[3],block:2,rule:"Vidíš poslední slovo. Vymysli nájezd, ať se na něj trefíš."},
+  expert:{show:[3],block:4,rule:"Čtyři takty jedním rýmem. Vidíš jen poslední slovo."}};
+var BEATS={
+  boom:{bpm:90,kick:[0,7,10],snare:[4,12],hat:[0,2,4,6,8,10,12,14],hv:.18,bass:[[0,1,.35],[7,1,.25],[10,1.5,.3]],swing:0,kv:1,sv:.5},
+  trap:{bpm:100,kick:[0,3,10],snare:[4,12],hat:[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],hv:.1,bass:[[0,1,.7],[10,.75,.5]],swing:0,kv:1,sv:.5},
+  lofi:{bpm:78,kick:[0,6,11],snare:[4,12],hat:[2,6,10,14,3,7,11,15],hv:.12,bass:[[0,1,.45],[8,1.33,.4]],swing:.2,kv:.8,sv:.3}
+};
+var ROOTS=[55,55,65.41,49];
+var cfg={beat:"boom",bars:16,mode:"all",bpm:90,hint:true,one:true,scheme:"aabb",syl:true,pauto:8,pkind:"all"};
+
+/* ---- obrazovky ---- */
+function show(id){if(pgOn&&id!=="prompt")stopPrompt();$$("section").forEach(function(s){s.classList.toggle("on",s.id===id)})}
+$$("[data-go]").forEach(function(b){b.addEventListener("click",function(){show(b.getAttribute("data-go"))})});
+function syncSeg(k,v){
+  $$('.seg[data-key="'+k+'"]').forEach(function(seg){Array.prototype.forEach.call(seg.children,function(x){x.setAttribute("aria-pressed",x.getAttribute("data-val")===String(v)?"true":"false")})});
+}
+function setSeg(key,val){cfg[key]=val;syncSeg(key,val)}
+function bpmLabel(){$("#bpmo").textContent=cfg.bpm+" BPM";$("#bpmo2").textContent=cfg.bpm+" BPM"}
+$$(".seg").forEach(function(seg){
+  seg.addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    var k=seg.getAttribute("data-key"),v=b.getAttribute("data-val");
+    cfg[k]=(k==="bars"||k==="pauto")?parseInt(v,10):v;
+    syncSeg(k,v);
+    if(k==="beat"){cfg.bpm=BEATS[v].bpm;$("#bpm").value=cfg.bpm;$("#bpm2").value=cfg.bpm;bpmLabel();if(pgOn)restartBeat()}
+    if(k==="mode"&&v==="expert")setSeg("scheme","aaaa");
+    if(k==="pkind")nextPrompt();
+  });
+});
+function onBpm(e){cfg.bpm=+e.target.value;$("#bpm").value=cfg.bpm;$("#bpm2").value=cfg.bpm;bpmLabel();if(pgOn){clearTimeout(bpmT);bpmT=setTimeout(restartBeat,350)}}
+var bpmT;
+$("#bpm").addEventListener("input",onBpm);
+$("#bpm2").addEventListener("input",onBpm);
+$("#hint").addEventListener("change",function(e){cfg.hint=e.target.checked});
+$("#one").addEventListener("change",function(e){cfg.one=e.target.checked});
+$("#syl").addEventListener("change",function(e){cfg.syl=e.target.checked});
+
+/* ---- série dní ---- */
+function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
+function dayDiff(a,b){return Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)}
+function dny(n){return n===1?"den":(n>=2&&n<=4?"dny":"dní")}
+function readStreak(){try{var s=JSON.parse(localStorage.getItem("rymovacka-streak")||"null");if(s&&s.last){var d=dayDiff(s.last,today());if(d>1)return{last:s.last,n:0};return s}}catch(e){}return{last:null,n:0}}
+function bumpStreak(){var s=readStreak(),t=today();if(s.last!==t){s={last:t,n:s.n+1}}try{localStorage.setItem("rymovacka-streak",JSON.stringify(s))}catch(e){}return s.n}
+function showStreak(){var s=readStreak();$("#streak").textContent=s.n>0?"Série: "+s.n+" "+dny(s.n)+" v řadě":"Zahraj dnes aspoň 4 takty a začni sérii"}
+showStreak();
+
+/* ---- generátor řádků ---- */
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+var gen;
+function newGen(){gen={n:0,pc:-1,s:[null,null],topic:null,syl:null,used:{},usedW:{}}}
+function pickGroup(avoid){
+  function free(){var r=[];for(var g=0;g<GROUPS.length;g++){if(avoid.indexOf(g)<0&&!gen.used[g])r.push(g)}return r}
+  var av=free();
+  if(!av.length){gen.used={};gen.usedW={};av=free()}
+  var c=shuffle(av).slice(0,8);
+  var pool=c;
+  if(cfg.syl&&gen.syl){
+    var f=c.filter(function(g){return GROUPS[g].filter(function(w){return SYL[w]===gen.syl}).length>=2});
+    if(f.length)pool=f;
+  }
+  if(gen.topic&&Math.random()<.75){for(var i=0;i<pool.length;i++){if(GROUPS[pool[i]].some(function(w){return TOPIC[w]===gen.topic}))return pool[i]}}
+  return pool[0];
+}
+function newSlot(avoid,wantSyl){
+  var gi=pickGroup(avoid),target=null;
+  gen.used[gi]=1;
+  if(cfg.syl){
+    var cnt={},want=wantSyl||gen.syl;
+    GROUPS[gi].forEach(function(w){var k=SYL[w];cnt[k]=(cnt[k]||0)+1});
+    var keys=Object.keys(cnt).map(Number);
+    keys.sort(function(a,b){return (a===want?-1:0)-(b===want?-1:0)||cnt[b]-cnt[a]||Math.abs(a-(want||a))-Math.abs(b-(want||b))});
+    var need=(cfg.scheme==="aaaa"?4:2)*(cfg.one?1:2);
+    if(want&&cnt[want]>=need)target=want;
+    else{target=keys.filter(function(k){return cnt[k]>=need})[0];if(target==null)target=keys[0]}
+    if(cnt[target]<2)target=null;
+    if(target)gen.syl=target;
+  }
+  gen.pc=(gen.pc+1)%5;
+  return{gi:gi,color:gen.pc,queue:[],last:null,syl:target};
+}
+function takeFrom(s,pref){
+  var all=GROUPS[s.gi];
+  function ok(w){return s.syl==null||SYL[w]===s.syl}
+  var cand=s.queue.filter(ok);
+  if(!cand.length){
+    var q=shuffle(all).filter(ok);
+    if(!q.length)q=shuffle(all);
+    if(q.length>1&&q[0]===s.last)q.push(q.shift());
+    s.queue=q;cand=q;
+  }
+  var fresh=cand.filter(function(x){return !gen.usedW[x]});if(fresh.length)cand=fresh;
+  var w=cand[0];
+  if(pref&&Math.random()<.7){for(var k=0;k<cand.length;k++){if(TOPIC[cand[k]]===pref){w=cand[k];break}}}
+  s.queue.splice(s.queue.indexOf(w),1);s.last=w;gen.usedW[w]=1;return w;
+}
+function nextRow(){
+  var sc=cfg.scheme,block=sc==="aabb"?2:4,p=gen.n%block;
+  if(p===0){
+    var old=[gen.s[0]?gen.s[0].gi:-1,gen.s[1]?gen.s[1].gi:-1];
+    gen.s[0]=newSlot(old);
+    if(sc==="abab")gen.s[1]=newSlot(old.concat(gen.s[0].gi),gen.s[0].syl);
+  }
+  var s=(sc==="abab"&&p%2===1)?gen.s[1]:gen.s[0];
+  var a=cfg.one?null:takeFrom(s,gen.topic);
+  if(a&&TOPIC[a])gen.topic=TOPIC[a];
+  var b=takeFrom(s,gen.topic);
+  if(TOPIC[b])gen.topic=TOPIC[b];
+  gen.n++;
+  return{words:[a,b],color:s.color};
+}
+
+/* ---- mřížka ---- */
+var grid=$("#grid"),ball=$("#ball"),scroller=$("#scroller"),rowEls=[],maxRows=0;
+function addRow(){
+  var r=nextRow(),i=rowEls.length,el=document.createElement("div"),show=cfg.one?[3]:MODES[cfg.mode].show,h="";
+  el.className="row";
+  for(var c=0;c<4;c++){
+    if((c===1&&!cfg.one)||c===3){
+      var w=r.words[c===1?0:1],vis=show.indexOf(c)>=0;
+      h+='<div class="cell word c'+r.color+(vis?"":" hid")+'" data-c="'+c+'"><span>'+w+"</span></div>";
+    }else h+='<div class="cell slot"></div>';
+  }
+  el.innerHTML='<i class="n">'+(i+1)+"</i>"+h+'<i class="n">'+(i+1)+"</i>";
+  grid.appendChild(el);rowEls.push(el);
+}
+function ensureRows(n){var cap=maxRows||1e9;while(rowEls.length<=n&&rowEls.length<cap)addRow()}
+
+/* ---- zvuk ---- */
+var ctx,master,nbuf,sched,t0,spb,stepDur,nextTime,step,B;
+function noise(t,dur,type,freq,vol){
+  var s=ctx.createBufferSource();s.buffer=nbuf;var f=ctx.createBiquadFilter();f.type=type;f.frequency.value=freq;
+  var g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.02);
+}
+function tone(t,type,f0,f1,dur,vol){
+  var o=ctx.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,t);
+  if(f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,t+dur*.4);
+  var g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+.02);
+}
+function playStep(st,time){
+  var s=st%16,bar=(st>>4)%4;
+  if(B.kick.indexOf(s)>=0)tone(time,"sine",150,42,.34,B.kv);
+  if(B.snare.indexOf(s)>=0){noise(time,.16,"bandpass",1900,B.sv);tone(time,"triangle",200,120,.1,B.sv*.6)}
+  if(B.hat.indexOf(s)>=0)noise(time,.04,"highpass",8000,B.hv*((s%4===0)?1.4:1));
+  for(var i=0;i<B.bass.length;i++){if(B.bass[i][0]===s){var f=ROOTS[bar]*B.bass[i][1];tone(time,"sine",f,f,B.bass[i][2]+.1,.7)}}
+}
+function startAudio(){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  ctx=new AC();master=ctx.createGain();master.gain.value=.85;master.connect(ctx.destination);
+  nbuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);var d=nbuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  if(ctx.state==="suspended")ctx.resume();
+  B=BEATS[cfg.beat];spb=60/cfg.bpm;stepDur=spb/4;t0=ctx.currentTime+.3;nextTime=t0;step=0;
+  sched=setInterval(function(){
+    while(nextTime<ctx.currentTime+.15){
+      var sw=(step%2===1)?B.swing*stepDur:0;
+      playStep(step,nextTime+sw);nextTime+=stepDur;step++;
+    }
+  },25);
+}
+function stopAudio(){
+  clearInterval(sched);
+  if(!ctx)return;var c=ctx;
+  try{master.gain.setTargetAtTime(0,c.currentTime,.15)}catch(e){}
+  setTimeout(function(){try{c.close()}catch(e){}},700);ctx=null;
+}
+
+/* ---- hra ---- */
+var running=false,raf=0,lastIdx=-1,onCell=null,curRow=-1,scrollTarget=0,lastCount=0;
+function anchor(b){
+  var row=b<4?0:(b-4)>>2,col=b<4?b:(b-4)&3;
+  ensureRows(row+8);
+  var r=rowEls[row];if(!r)return null;
+  var c=r.children[col+1];
+  return{x:c.offsetLeft+c.offsetWidth/2,y:c.offsetTop,row:row,col:col,el:c};
+}
+function frame(){
+  if(!running)return;
+  var pos=(ctx.currentTime-(ctx.outputLatency||0)-t0)/spb;if(pos<0)pos=0;
+  var b=Math.floor(pos),f=pos-b,A=anchor(b),Z=anchor(b+1)||A;
+  var x=A.x+(Z.x-A.x)*f,y=A.y+(Z.y-A.y)*f-4*34*f*(1-f);
+  ball.style.transform="translate("+(x-13)+"px,"+(y-34)+"px)";
+  var idx=Math.floor(pos+.12);
+  if(idx!==lastIdx){
+    lastIdx=idx;var a=anchor(idx);
+    if(onCell)onCell.classList.remove("on");
+    if(a){a.el.classList.add("on");onCell=a.el;
+      if(a.row!==curRow){curRow=a.row;rowEls.forEach(function(r,i){r.classList.toggle("past",i<curRow)})}
+      if(cfg.hint){[curRow-1,curRow].forEach(function(r){var el=rowEls[r];if(!el)return;
+        [1,3].forEach(function(c){var ce=el.children[c+1];if(ce.classList.contains("hid")&&4+r*4+c<idx)ce.classList.add("rev")})})}
+    }
+    scrollTarget=Math.max(0,(rowEls[curRow]?rowEls[curRow].offsetTop:0)-58-scroller.clientHeight*.12);
+  }
+  scroller.scrollTop+=(scrollTarget-scroller.scrollTop)*.12;
+  var cn=$("#count");
+  if(pos<4){var n=Math.floor(pos)+1;cn.classList.add("on");if(n!==lastCount){lastCount=n;var el=$("#countn");el.textContent=n;el.style.animation="none";void el.offsetWidth;el.style.animation=""}}
+  else cn.classList.remove("on");
+  var total=cfg.bars*4;
+  if(cfg.bars){var p=Math.max(0,Math.min(1,(pos-4)/total));$("#prog").style.width=(p*100)+"%";
+    $("#tag").textContent=Math.min(cfg.bars,Math.max(0,Math.floor((pos-4)/4)+1))+" / "+cfg.bars;
+    if(pos>=4+total){finish();return}
+  }else{$("#prog").style.width="100%";$("#tag").textContent="takt "+Math.max(0,Math.floor((pos-4)/4)+1)}
+  raf=requestAnimationFrame(frame);
+}
+function startGame(){
+  newGen();rowEls=[];grid.innerHTML="";grid.appendChild(ball);maxRows=cfg.bars||0;lastIdx=-1;onCell=null;curRow=-1;lastCount=0;
+  scroller.scrollTop=0;scrollTarget=0;
+  ensureRows(10);
+  $("#rule").textContent=cfg.one?"V každém taktu je jen poslední slovo. Rapuj a trefuj se na něj.":MODES[cfg.mode].rule;
+  show("game");
+  startAudio();running=true;
+  raf=requestAnimationFrame(frame);
+}
+function barsDone(){var pos=(ctx?(ctx.currentTime-t0)/spb:0);return Math.max(0,Math.min(cfg.bars||1e9,Math.floor((pos-4)/4)))}
+var lastDone=0;
+function finish(manual){
+  running=false;cancelAnimationFrame(raf);
+  var done=cfg.bars&&!manual?cfg.bars:barsDone();
+  stopAudio();
+  var n=readStreak().n;if(done>=4)n=bumpStreak();
+  $("#endbars").textContent=done;$("#endbpm").textContent=cfg.bpm;$("#endstreak").textContent=n;$("#endsl").textContent=dny(n)+" v řadě";
+  $("#endt").textContent=done>=(cfg.bars||8)?"Hotovo!":"Dobrý začátek";
+  $("#endmsg").textContent=done>=4?"Dnešní série se počítá.":"Zahraj aspoň 4 takty, ať se ti započítá dnešek.";
+  showStreak();show("end");
+}
+$("#start").addEventListener("click",startGame);
+$("#stop").addEventListener("click",function(){finish(true)});
+$("#again").addEventListener("click",startGame);
+$("#tomenu").addEventListener("click",function(){show("menu")});
+
+
+/* ---- podhra: téma ---- */
+var PROMPTS=[
+ {k:"q",t:"Proč je…"},{k:"q",t:"Co mám dělat s tím, že…"},{k:"q",t:"Jak to, že…"},{k:"q",t:"Kdo vlastně…"},
+ {k:"q",t:"Kam zmizelo…"},{k:"q",t:"Proč se pořád…"},{k:"q",t:"Co když…"},{k:"q",t:"Komu mám říct, že…"},
+ {k:"q",t:"Kdy už konečně…"},{k:"q",t:"Proč nikdo nechce…"},{k:"q",t:"Kolikrát ještě…"},{k:"q",t:"Co by se stalo, kdyby…"},
+ {k:"q",t:"Kdo mi vysvětlí, proč…"},{k:"q",t:"Komu vlastně patří…"},{k:"q",t:"Proč je všechno tak…"},{k:"q",t:"Kdo za to může, že…"},
+ {k:"s",t:"Včera jsem zjistil, že…"},{k:"s",t:"Kdybych měl víc času…"},{k:"s",t:"Nikdy bych nevěřil, že…"},{k:"s",t:"Nejhorší na tom je, že…"},
+ {k:"s",t:"Když jsem byl malý…"},{k:"s",t:"Každé ráno…"},{k:"s",t:"Kdyby tohle slyšela moje babička…"},{k:"s",t:"Poslední, co jsem čekal, bylo…"},
+ {k:"s",t:"Celý svět ví, že…"},{k:"s",t:"Jednou přijde den, kdy…"},{k:"s",t:"Už mě nebaví, že…"},{k:"s",t:"Dneska se mi stalo, že…"},
+ {k:"s",t:"Slíbil jsem si, že…"},{k:"s",t:"Nejlepší na tom je…"},{k:"s",t:"Nikdo mi neřekl, že…"},{k:"s",t:"Kdybych byl starostou…"},
+ {k:"t",t:"Pondělí ráno"},{k:"t",t:"Poslední tramvaj"},{k:"t",t:"Wi-Fi, která nejede"},{k:"t",t:"Nedělní oběd u babičky"},
+ {k:"t",t:"Fronta v obchodě"},{k:"t",t:"Brigáda v létě"},{k:"t",t:"Zpoždění vlaku"},{k:"t",t:"Vodník v rybníce"},
+ {k:"t",t:"Nová práce"},{k:"t",t:"Dovolená u moře"},{k:"t",t:"Cesta domů po půlnoci"},{k:"t",t:"Dům u lesa"},
+ {k:"t",t:"Kafe o půl sedmé"},{k:"t",t:"Dvacet let nazpátek"},{k:"t",t:"Kluci z paneláku"},{k:"t",t:"Škola a zvonění"},
+ {k:"t",t:"Hospoda na rohu"},{k:"t",t:"Svatba kamaráda"},{k:"t",t:"Zimní depka"},{k:"t",t:"Telefon, který zvoní"}
+];
+var LABEL={q:"Otázka",s:"Začátek věty",t:"Téma"};
+var pgOn=false,pbag=[],pcur=null,pLastBar=-1,praf=0;
+function nextPrompt(){
+  var kind=cfg.pkind;
+  if(!pbag.length||pbag._kind!==kind){pbag=shuffle(PROMPTS.filter(function(p){return kind==="all"||p.k===kind}));pbag._kind=kind;if(pcur&&pbag.length>1&&pbag[0]===pcur)pbag.push(pbag.shift())}
+  pcur=pbag.shift();
+  $("#plabel").textContent=LABEL[pcur.k];$("#ptext").textContent=pcur.t;
+}
+function pframe(){
+  if(!pgOn)return;
+  var pos=(ctx.currentTime-(ctx.outputLatency||0)-t0)/spb;
+  var dots=$("#pdots").children,beat=pos<0?-1:Math.floor(pos)%4;
+  for(var i=0;i<4;i++)dots[i].classList.toggle("on",i===beat);
+  var bar=pos<0?0:Math.floor(pos/4);
+  if(bar!==pLastBar){
+    pLastBar=bar;
+    if(cfg.pauto&&bar>0&&bar%cfg.pauto===0)nextPrompt();
+    $("#ptag").textContent=cfg.pauto?"takt "+(bar%cfg.pauto+1)+" / "+cfg.pauto:"takt "+(bar+1);
+  }
+  praf=requestAnimationFrame(pframe);
+}
+function startPrompt(){
+  if(pgOn)return;
+  startAudio();pgOn=true;pLastBar=-1;
+  $("#pgo").textContent="Zastavit";
+  praf=requestAnimationFrame(pframe);
+}
+function stopPrompt(){
+  pgOn=false;cancelAnimationFrame(praf);stopAudio();
+  $("#pgo").textContent="Pustit beat";
+  Array.prototype.forEach.call($("#pdots").children,function(d){d.classList&&d.classList.remove("on")});
+  $("#ptag").textContent="takt 0";
+}
+function restartBeat(){if(!pgOn)return;cancelAnimationFrame(praf);stopAudio();pgOn=false;startPrompt()}
+$("#pgo").addEventListener("click",function(){pgOn?stopPrompt():startPrompt()});
+$("#pnext").addEventListener("click",nextPrompt);
+nextPrompt();
+
+/* ---- rýmovník ---- */
+function strip(s){return s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase()}
+function sfx(a,b){var n=0;while(n<a.length&&n<b.length&&a[a.length-1-n]===b[b.length-1-n])n++;return n}
+function chips(list,cls){return list.map(function(o){return'<span class="chip '+cls(o)+'">'+o.w+"<small>"+SYL[o.w]+"</small></span>"}).join("")}
+function lookup(word){
+  var w=word.trim().toLowerCase(),res=$("#res");
+  if(!w){res.innerHTML='<p class="hint">Slovník zatím zná '+ALL.length+" slov v "+GROUPS.length+" rýmových skupinách.</p>";return}
+  var sw=strip(w),scores={},best=0,bg=-1;
+  ALL.forEach(function(o){var s=sfx(sw,o.s);if(o.s===sw)s=99;if(s>(scores[o.g]||0))scores[o.g]=s});
+  Object.keys(scores).forEach(function(g){if(scores[g]>best){best=scores[g];bg=+g}});
+  if(best<3){res.innerHTML='<p class="hint">Pro „'+w.replace(/</g,"")+'“ nemám rým. Zkus jiné slovo.</p>';return}
+  var main=ALL.filter(function(o){return o.g===bg&&o.s!==sw}).sort(function(a,b){return sfx(sw,b.s)-sfx(sw,a.s)});
+  var more=ALL.filter(function(o){return o.g!==bg&&scores[o.g]>=3&&scores[o.g]<99}).slice(0,24);
+  var h='<div class="group"><h3>Rýmuje se</h3><div class="chips">'+chips(main,function(o){return"c"+(o.g%5)})+"</div></div>";
+  if(more.length)h+='<div class="group"><h3>Podobná koncovka</h3><div class="chips">'+chips(more,function(){return"soft"})+"</div></div>";
+  res.innerHTML=h;
+}
+$("#q").addEventListener("input",function(e){lookup(e.target.value)});
+$("#rnd").addEventListener("click",function(){var o=ALL[Math.floor(Math.random()*ALL.length)];$("#q").value=o.w;lookup(o.w)});
+lookup("");
+})();
+</script>
+
+</body></html>
